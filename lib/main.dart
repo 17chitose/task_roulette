@@ -466,10 +466,14 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
 
     ref.read(tasksProvider.notifier).completeTask(_selectedTask!);
     
+    final tasks = ref.read(tasksProvider);
+    final isFinished = tasks.isEmpty;
+
     // Feedback Logic
     if (wasNormalTask && finishedWithinTime) {
          showDialog(
           context: context,
+          barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: const Text('🎉 すごい！'),
             content: const Text(
@@ -477,7 +481,12 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context),
+                onPressed: () {
+                  Navigator.pop(context); // Close dialog
+                  if (isFinished) {
+                    Navigator.of(this.context).pop(); // Back to InputScreen
+                  }
+                },
                 child: const Text('OK'),
               ),
             ],
@@ -487,18 +496,15 @@ class _RouletteScreenState extends ConsumerState<RouletteScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('タスク完了！次のルーレットを回してください')),
         );
+        if (isFinished) {
+          Navigator.of(context).pop();
+        }
     }
 
     setState(() {
       _isTimerRunning = false;
       _selectedTask = null;
-      // _selectedTask becomes null, so idle ticker will resume rotation
     });
-
-    final tasks = ref.read(tasksProvider);
-    if (tasks.isEmpty) {
-      Navigator.of(context).pop();
-    }
   }
 
   Color _getSegmentColor(int index, int total) {
